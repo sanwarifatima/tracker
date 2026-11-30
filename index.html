@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My discipline system</title>
+<meta name="theme-color" content="#2E8B74">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Discipline">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDF1EF; --surface:#FFFFFF; --ink:#17302C; --muted:#5E716D; --line:#CDD8D4;
+  --mint:#2E8B74; --mint-ink:#FFFFFF; --mint-soft:#D6EDE6; --miss:#B5533F; --miss-soft:#F3DDD7;
+  --today:#E7A92F; --focus:#2E8B74;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1917; --surface:#16231F; --ink:#E3ECE9; --muted:#93A6A1; --line:#2B3B37;
+    --mint:#5CC6A7; --mint-ink:#0F1917; --mint-soft:#1E3A32; --miss:#E27C66; --miss-soft:#3B2420;
+    --today:#E0B24A; --focus:#5CC6A7; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1917; --surface:#16231F; --ink:#E3ECE9; --muted:#93A6A1; --line:#2B3B37;
+  --mint:#5CC6A7; --mint-ink:#0F1917; --mint-soft:#1E3A32; --miss:#E27C66; --miss-soft:#3B2420;
+  --today:#E0B24A; --focus:#5CC6A7; color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 20px 56px}
+
+/* Header */
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 24px;margin-bottom:22px}
+h1{font-size:clamp(28px,4.2vw,44px);font-weight:800;letter-spacing:-0.025em;line-height:1.05;margin:0}
+.month-nav{display:flex;align-items:center;gap:6px;margin-top:10px}
+.month-nav strong{font-size:17px;font-weight:700;min-width:150px;text-align:center}
+.icon-btn{border:1px solid var(--line);background:var(--surface);width:34px;height:34px;border-radius:50%;cursor:pointer;display:grid;place-items:center;font-size:16px}
+.icon-btn:hover{border-color:var(--mint)}
+.score{display:flex;align-items:baseline;gap:10px}
+.score .pct{font-size:clamp(40px,6vw,64px);font-weight:800;letter-spacing:-0.04em;line-height:1;font-variant-numeric:tabular-nums;color:var(--mint)}
+.score .lbl{color:var(--muted);font-size:14px;max-width:12ch;line-height:1.3}
+.actions{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.btn{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:999px;cursor:pointer;font-weight:600;font-size:14px}
+.btn:hover{border-color:var(--mint)}
+.btn.primary{background:var(--mint);color:var(--mint-ink);border-color:var(--mint)}
+.status{color:var(--muted);font-size:13px;margin-left:auto;align-self:center}
+
+/* Day panel */
+.day{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin-bottom:26px}
+@media (max-width:820px){.day{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.panel h2{font-size:17px;font-weight:700;margin:0 0 12px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.panel h2 small{font-weight:500;color:var(--muted);font-size:13px}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{border-top:1px solid var(--line)}
+.checks li:first-child{border-top:none}
+.checks label{display:flex;align-items:center;gap:12px;padding:9px 2px;cursor:pointer}
+.checks input{appearance:none;width:22px;height:22px;border:2px solid var(--line);border-radius:6px;flex:none;display:grid;place-items:center;cursor:pointer;background:var(--surface)}
+.checks input:checked{background:var(--mint);border-color:var(--mint)}
+.checks input:checked::after{content:"✓";color:var(--mint-ink);font-size:14px;font-weight:800;line-height:1}
+.checks input:checked + span{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--mint)}
+.nonneg{border:2px solid var(--ink)}
+.checks .boxes{display:flex;gap:5px;flex:none}
+.checks .done{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--mint)}
+.checks .count{margin-left:auto;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
+td.cell button[data-v="p"]{background:var(--mint-soft);border-color:var(--mint);color:var(--ink);font-size:12px}
+.reminder{margin-top:16px;font-weight:700;font-size:16px;line-height:1.35}
+.reminder span{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.empty{color:var(--muted);font-size:14px}
+.empty button{background:none;border:none;color:var(--mint);font-weight:700;cursor:pointer;padding:0;text-decoration:underline}
+.lines{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+@media (max-width:560px){.lines{grid-template-columns:1fr}}
+.lines h3{font-size:14px;font-weight:700;margin:0 0 4px}
+.lines input{display:block;width:100%;border:none;border-bottom:1px solid var(--line);background:transparent;padding:7px 0}
+.lines input:focus{outline:none;border-bottom-color:var(--mint)}
+
+/* Grid */
+.grid-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.grid-head h2{font-size:20px;font-weight:800;letter-spacing:-0.01em;margin:0}
+.legend{color:var(--muted);font-size:13px}
+.scroller{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:0;text-align:center}
+thead th{font-size:12px;font-weight:700;color:var(--muted);padding:8px 0;position:relative}
+thead th button{background:none;border:none;cursor:pointer;width:100%;padding:4px 0;color:inherit;font-weight:700;border-radius:6px}
+thead th.is-today button{color:var(--ink);box-shadow:inset 0 -3px 0 var(--today)}
+thead th.is-selected button{background:var(--mint-soft);color:var(--ink)}
+th.name{text-align:left;padding:8px 12px;font-size:13px;font-weight:600;color:var(--ink);position:sticky;left:0;background:var(--surface);z-index:1;min-width:190px;max-width:220px;border-right:1px solid var(--line)}
+thead th.name{color:var(--muted);font-weight:700}
+tr.section th{text-align:left;padding:10px 12px 6px;font-size:12px;font-weight:700;color:var(--muted);background:var(--bg);position:sticky;left:0}
+td.cell{width:26px;height:34px}
+td.cell button{width:24px;height:24px;margin:5px auto;display:grid;place-items:center;border-radius:5px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:13px;font-weight:800;line-height:1}
+td.cell button[data-v="1"]{background:var(--mint);border-color:var(--mint);color:var(--mint-ink)}
+td.cell button[data-v="-1"]{background:var(--miss-soft);border-color:var(--miss);color:var(--miss)}
+td.cell.future button{opacity:.35}
+td.cell.sel{background:var(--mint-soft)}
+td.rate{font-size:12px;font-weight:700;padding:0 10px;color:var(--muted);min-width:48px}
+tfoot td{font-size:11px;color:var(--muted);padding:6px 0;border-bottom:none}
+
+/* Editor */
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);padding:0;width:min(560px,94vw);max-height:88vh}
+dialog::backdrop{background:rgba(10,20,18,.45)}
+.ed{padding:20px 22px;overflow:auto;max-height:calc(88vh - 70px)}
+.ed h3{font-size:15px;margin:18px 0 8px}
+.ed h3:first-child{margin-top:0}
+.ed .row{display:flex;gap:8px;margin-bottom:6px}
+.ed .row input.times{flex:none;width:64px;text-align:center}
+.ed .row input{flex:1;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg)}
+.ed .row button{border:1px solid var(--line);background:none;border-radius:8px;width:38px;cursor:pointer;color:var(--miss)}
+.ed .add{background:none;border:1px dashed var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;color:var(--mint);font-weight:700;width:100%}
+.ed textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);min-height:60px;resize:vertical}
+.ed-foot{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px;border-top:1px solid var(--line)}
+.hint{color:var(--muted);font-size:13px;margin:0 0 8px}
+.banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:var(--mint-soft);border:1px solid var(--mint);border-radius:12px;padding:10px 14px;margin:-6px 0 18px;font-weight:600;font-size:14px}
+.field{display:block;font-weight:600;font-size:14px;margin:10px 0}
+.field input{display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:var(--bg)}
+#loading{padding:80px 20px;text-align:center;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="loading">Loading your tracker…</div>
+<div class="wrap" id="app" hidden>
+  <header class="top">
+    <div>
+      <h1>My discipline system</h1>
+      <div class="month-nav">
+        <button class="icon-btn" id="prev" aria-label="Previous month">‹</button>
+        <strong id="month-label"></strong>
+        <button class="icon-btn" id="next" aria-label="Next month">›</button>
+      </div>
+    </div>
+    <div class="score"><span class="pct" id="overall">0%</span><span class="lbl">overall progress this month</span></div>
+    <div class="actions">
+      <button class="btn" id="edit-btn">Edit habits</button>
+      <button class="btn" id="print-filled">Print this month</button>
+      <button class="btn" id="print-blank">Print blank sheet</button>
+      <button class="btn" id="sync-btn">Sync settings</button>
+      <span class="status" id="status"></span>
+    </div>
+  </header>
+
+  <div class="banner" id="sync-banner" hidden>
+    <span>Sync is off, so ticks stay on this device only.</span>
+    <button class="btn primary" id="sync-banner-btn">Set up sync</button>
+  </div>
+
+  <section class="day">
+    <div class="panel">
+      <h2><span id="day-title">Today</span><small id="day-score"></small></h2>
+      <ul class="checks" id="habit-checks"></ul>
+      <div class="lines">
+        <div><h3>Today I will</h3><div id="will"></div></div>
+        <div><h3>Notes and reflections</h3><div id="notes"></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel nonneg">
+        <h2>Non-negotiables<small id="nn-score"></small></h2>
+        <ul class="checks" id="nn-checks"></ul>
+      </div>
+      <div class="reminder" id="reminder"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="grid-head">
+      <h2>Habit tracker</h2>
+      <span class="legend">Tap a box: done ✓ → missed ✕ → clear. Block habits count up first (1, 2…). Tap a date to open that day above.</span>
+    </div>
+    <div class="scroller"><table id="grid"></table></div>
+  </section>
+</div>
+
+<dialog id="editor">
+  <div class="ed">
+    <h3>Daily habits</h3>
+    <p class="hint">The number is how many ticks a habit gets each day.</p>
+    <div id="ed-habits"></div>
+    <button class="add" id="add-habit">Add a habit</button>
+    <h3>Non-negotiables</h3>
+    <p class="hint">Your baseline rules, up to five.</p>
+    <div id="ed-nn"></div>
+    <button class="add" id="add-nn">Add a non-negotiable</button>
+    <h3>Reminder</h3>
+    <textarea id="ed-reminder" placeholder="A line you want to see every day"></textarea>
+  </div>
+  <div class="ed-foot">
+    <button class="btn" id="ed-cancel">Cancel</button>
+    <button class="btn primary" id="ed-save">Save changes</button>
+  </div>
+</dialog>
+
+<dialog id="sync">
+  <div class="ed">
+    <h3>Sync settings</h3>
+    <p class="hint">Paste the web app URL from your Google Apps Script deployment and the secret key you set in the script. These stay on this device only.</p>
+    <label class="field">Web app URL<input id="sync-url" type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off"></label>
+    <label class="field">Secret key<input id="sync-key" type="password" autocomplete="off"></label>
+    <p class="hint" id="sync-msg" role="status"></p>
+  </div>
+  <div class="ed-foot">
+    <button class="btn" id="sync-off">Turn off sync</button>
+    <button class="btn" id="sync-cancel">Cancel</button>
+    <button class="btn primary" id="sync-save">Connect</button>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  const HABITS = [
+    "No social media after 9 pm",
+    "Spearmint tea & water before coffee",
+    "Gym + steps",
+    "Deep work blocks",
+    "Office work blocks",
+    "No social media before 11 am",
+    "Update food chart",
+    "No sugar",
+    "Green tea"
+  ];
+  const TARGETS = { "Deep work blocks":2, "Office work blocks":3 };
+  const NONNEG = [
+    "Protein + fibre at every meal",
+    "Move every day, even if it’s just a walk",
+    "1 focused hour of upskilling",
+    "10 minutes to de-stress"
+  ];
+  const REMINDER = "You’re building a healthier body and a sharper mind, one ordinary day at a time. Consistency over perfection.";
+  const DEFAULT = () => ({
+    version:3,
+    habits: HABITS.map((n,i)=>({id:"h"+(i+1),name:n, target: TARGETS[n] || 1})),
+    nonneg: NONNEG.map((n,i)=>({id:"n"+(i+1),name:n})),
+    reminder: REMINDER,
+    nextId: 100,
+    months: {}
+  });
+  const LS_KEY = "discipline-tracker-v1";
+  const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const $ = id => document.getElementById(id);
+
+  let state = null, doc = null;
+  const now = new Date();
+  const todayYM = ym(now.getFullYear(), now.getMonth());
+  let view = { y: now.getFullYear(), m: now.getMonth(), day: now.getDate() };
+
+  function ym(y,m){ return y + "-" + String(m+1).padStart(2,"0"); }
+  function daysIn(y,m){ return new Date(y, m+1, 0).getDate(); }
+  function curYM(){ return ym(view.y, view.m); }
+  function monthData(key){
+    key = key || curYM();
+    if(!state.months[key]) state.months[key] = { marks:{}, days:{} };
+    const md = state.months[key];
+    md.marks = md.marks || {}; md.days = md.days || {};
+    return md;
+  }
+  function getMark(id, d){ const r = monthData().marks[id]; return r ? (r[d] || 0) : 0; }
+  function setMark(id, d, v){
+    const md = monthData();
+    md.marks[id] = md.marks[id] || {};
+    if(v) md.marks[id][d] = v; else delete md.marks[id][d];
+  }
+  // Days that count toward percentages: all days for past months, up to today for this month, none for future.
+  function elapsed(){
+    const key = curYM(), n = daysIn(view.y, view.m);
+    if(key < todayYM) return n;
+    if(key > todayYM) return 0;
+    return now.getDate();
+  }
+  function tgt(h){ return Math.max(1, Math.min(6, parseInt(h.target,10) || 1)); }
+  function score(h,d){ const v = getMark(h.id,d); return v > 0 ? Math.min(v, tgt(h)) / tgt(h) : 0; }
+  function full(h,d){ return getMark(h.id,d) >= tgt(h); }
+  function pct(a,b){ return b ? Math.round(100*a/b) : 0; }
+
+  /* ---------- storage ---------- */
+  // Local copy on every device, plus optional sync to your own Google Sheet via Apps Script.
+  const SYNC_KEY = "discipline-tracker-sync";
+  const DIRTY_KEY = "discipline-tracker-dirty";
+  function readJSON(k){ try{ const s = localStorage.getItem(k); return s ? JSON.parse(s) : null; }catch(e){ return null; } }
+  function writeJSON(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  function readLocal(){ return readJSON(LS_KEY); }
+  function writeLocal(){ writeJSON(LS_KEY, state); }
+
+  let sync = readJSON(SYNC_KEY);               // {url, key} or null
+  let dirty = readJSON(DIRTY_KEY) || {};       // rowKey -> change counter
+  function markDirty(k){ dirty[k] = (dirty[k] || 0) + 1; writeJSON(DIRTY_KEY, dirty); }
+  function configOf(){ return { version: state.version, habits: state.habits, nonneg: state.nonneg, reminder: state.reminder, nextId: state.nextId }; }
+
+  async function api(body){
+    const res = await fetch(sync.url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },   // simple request: no CORS preflight
+      body: JSON.stringify(Object.assign({ key: sync.key }, body))
+    });
+    const data = await res.json();
+    if(!data.ok) throw new Error(data.error || "sync_failed");
+    return data;
+  }
+
+  let saveTimer = null, saving = false, pending = false, retryTimer = null;
+  function save(){
+    markDirty("config"); markDirty(curYM());
+    writeLocal();
+    setStatus(sync ? "Saving…" : "Saved on this device");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 800);
+  }
+  async function flush(){
+    if(!sync){ setStatus("Saved on this device"); return; }
+    const keys = Object.keys(dirty);
+    if(!keys.length){ setStatus("Synced"); return; }
+    if(saving){ pending = true; return; }
+    saving = true;
+    const snapshot = {}; const rows = {};
+    keys.forEach(k => { snapshot[k] = dirty[k]; rows[k] = k === "config" ? configOf() : (state.months[k] || { marks:{}, days:{} }); });
+    try{
+      await api({ action:"save", rows });
+      keys.forEach(k => { if(dirty[k] === snapshot[k]) delete dirty[k]; });
+      writeJSON(DIRTY_KEY, dirty);
+      setStatus(Object.keys(dirty).length ? "Saving…" : "Synced");
+    }catch(e){
+      setStatus(e.message === "unauthorized" ? "Sync key rejected — check Sync settings" : "Offline — will sync when back online");
+      clearTimeout(retryTimer); retryTimer = setTimeout(flush, 30000);
+    }finally{
+      saving = false;
+      if(pending || Object.keys(dirty).length){ pending = false; if(Object.keys(dirty).length) setTimeout(flush, 300); }
+    }
+  }
+  async function pull(){
+    if(!sync) return false;
+    try{
+      const data = await api({ action:"load" });
+      const rows = data.rows || {};
+      if(rows.config && !dirty.config){
+        ["version","habits","nonneg","reminder","nextId"].forEach(k => { if(rows.config[k] !== undefined) state[k] = rows.config[k]; });
+      }
+      Object.keys(rows).forEach(k => { if(k !== "config" && !dirty[k]) state.months[k] = rows[k]; });
+      normalize(); writeLocal(); render();
+      setStatus(Object.keys(dirty).length ? "Saving…" : "Synced");
+      flush();
+      return true;
+    }catch(e){
+      setStatus(e.message === "unauthorized" ? "Sync key rejected — check Sync settings" : "Offline — showing what’s saved on this device");
+      return false;
+    }
+  }
+  function setStatus(t){ $("status").textContent = t; }
+
+  function normalize(){
+    state.months = state.months || {};
+    state.habits = state.habits || []; state.nonneg = state.nonneg || [];
+    state.nextId = state.nextId || 100;
+    state.version = state.version || 3;
+  }
+
+  function init(){
+    const loaded = readLocal();
+    state = loaded ? JSON.parse(JSON.stringify(loaded)) : DEFAULT();
+    normalize();
+    $("loading").hidden = true; $("app").hidden = false;
+    $("sync-banner").hidden = !!sync;
+    setStatus(sync ? "Connecting…" : "Saved on this device");
+    render();
+    if(sync) pull();
+  }
+  document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && sync) pull(); });
+  window.addEventListener("online", () => { if(sync) flush(); });
+
+  /* ---------- sync settings ---------- */
+  function openSync(){
+    $("sync-url").value = sync ? sync.url : "";
+    $("sync-key").value = sync ? sync.key : "";
+    $("sync-msg").textContent = sync ? "Connected." : "";
+    $("sync-off").hidden = !sync;
+    $("sync").showModal();
+  }
+  $("sync-btn").onclick = openSync;
+  $("sync-banner-btn").onclick = openSync;
+  $("sync-cancel").onclick = () => $("sync").close();
+  $("sync-off").onclick = () => {
+    sync = null; localStorage.removeItem(SYNC_KEY);
+    $("sync-banner").hidden = false; setStatus("Saved on this device"); $("sync").close();
+  };
+  $("sync-save").onclick = async () => {
+    const url = $("sync-url").value.trim(), key = $("sync-key").value.trim();
+    if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)){ $("sync-msg").textContent = "That doesn’t look like an Apps Script web app URL. It should start with https://script.google.com/"; return; }
+    if(!key){ $("sync-msg").textContent = "Enter the secret key from your script."; return; }
+    $("sync-msg").textContent = "Connecting…";
+    const prev = sync; sync = { url, key };
+    try{
+      const data = await api({ action:"load" });
+      writeJSON(SYNC_KEY, sync);
+      const hasRemote = data.rows && data.rows.config;
+      if(!hasRemote){ markDirty("config"); Object.keys(state.months).forEach(markDirty); }
+      $("sync-banner").hidden = true;
+      $("sync").close();
+      await pull();
+    }catch(e){
+      sync = prev;
+      $("sync-msg").textContent = e.message === "unauthorized" ? "The script rejected that key. Check it matches SECRET in Code.gs." : "Couldn’t reach the script. Check the URL, and that the deployment’s access is set to “Anyone”.";
+    }
+  };
+
+  /* ---------- render ---------- */
+  function render(){
+    const n = daysIn(view.y, view.m);
+    if(view.day > n) view.day = n;
+    $("month-label").textContent = MONTHS[view.m] + " " + view.y;
+    renderDay(); renderGrid(); renderScore();
+  }
+
+  function renderScore(){
+    const e = elapsed(); let done = 0;
+    state.habits.forEach(h => { for(let d=1; d<=e; d++) done += score(h,d); });
+    $("overall").textContent = pct(done, e*state.habits.length) + "%";
+  }
+
+  function checkList(ul, items, emptyText){
+    ul.textContent = "";
+    if(!items.length){
+      const li = document.createElement("li"); li.className = "empty";
+      li.append(emptyText + " ");
+      const b = document.createElement("button"); b.textContent = "Add them"; b.onclick = openEditor;
+      li.append(b); ul.append(li); return;
+    }
+    items.forEach(h => {
+      const li = document.createElement("li"), lab = document.createElement("label");
+      const t = tgt(h), v = Math.max(0, getMark(h.id, view.day));
+      if(t === 1){
+        const cb = document.createElement("input"); cb.type = "checkbox";
+        cb.checked = v >= 1;
+        cb.onchange = () => { setMark(h.id, view.day, cb.checked ? 1 : 0); save(); renderDay(); renderGrid(); renderScore(); };
+        const sp = document.createElement("span"); sp.textContent = h.name;
+        lab.append(cb, sp);
+      } else {
+        lab.className = "multi";
+        const group = document.createElement("span"); group.className = "boxes";
+        for(let i=0;i<t;i++){
+          const cb = document.createElement("input"); cb.type = "checkbox";
+          cb.checked = i < v;
+          cb.setAttribute("aria-label", h.name + ", block " + (i+1) + " of " + t);
+          cb.onchange = () => { setMark(h.id, view.day, cb.checked ? i+1 : i); save(); renderDay(); renderGrid(); renderScore(); };
+          group.append(cb);
+        }
+        const sp = document.createElement("span"); sp.textContent = h.name;
+        if(v >= t) sp.className = "done";
+        const ct = document.createElement("small"); ct.className = "count"; ct.textContent = Math.min(v,t) + "/" + t;
+        lab.append(group, sp, ct);
+      }
+      li.append(lab); ul.append(li);
+    });
+  }
+
+  function renderDay(){
+    const d = new Date(view.y, view.m, view.day);
+    const isToday = curYM()===todayYM && view.day===now.getDate();
+    $("day-title").textContent = isToday ? "Today, " + d.toLocaleDateString(undefined,{day:"numeric",month:"long"})
+      : d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
+    checkList($("habit-checks"), state.habits, "No daily habits yet.");
+    checkList($("nn-checks"), state.nonneg, "Set your baseline rules.");
+    const hd = state.habits.filter(h=>full(h,view.day)).length;
+    $("day-score").textContent = state.habits.length ? hd + " of " + state.habits.length : "";
+    const nd = state.nonneg.filter(h=>full(h,view.day)).length;
+    $("nn-score").textContent = state.nonneg.length ? nd + " of " + state.nonneg.length : "";
+
+    const rem = $("reminder"); rem.textContent = "";
+    if(state.reminder){
+      const s = document.createElement("span"); s.textContent = "Reminder";
+      rem.append(s, document.createTextNode(state.reminder));
+    }
+    const md = monthData();
+    const dd = md.days[view.day] || { will:["","",""], notes:["","",""] };
+    ["will","notes"].forEach(k => {
+      const box = $(k); box.textContent = "";
+      for(let i=0;i<3;i++){
+        const inp = document.createElement("input");
+        inp.value = (dd[k] && dd[k][i]) || "";
+        inp.setAttribute("aria-label", (k==="will"?"Today I will, line ":"Note, line ") + (i+1));
+        inp.oninput = () => {
+          const cur = md.days[view.day] = md.days[view.day] || { will:["","",""], notes:["","",""] };
+          cur[k] = cur[k] || ["","",""]; cur[k][i] = inp.value;
+          if(!cur.will.some(Boolean) && !cur.notes.some(Boolean)) delete md.days[view.day];
+          save();
+        };
+        box.append(inp);
+      }
+    });
+  }
+
+  function renderGrid(){
+    const t = $("grid"); t.textContent = "";
+    const n = daysIn(view.y, view.m), e = elapsed();
+    const isCur = curYM()===todayYM;
+    const thead = t.createTHead(), hr = thead.insertRow();
+    const h0 = document.createElement("th"); h0.className="name"; h0.textContent="Habits"; hr.append(h0);
+    for(let d=1; d<=n; d++){
+      const th = document.createElement("th");
+      if(isCur && d===now.getDate()) th.classList.add("is-today");
+      if(d===view.day) th.classList.add("is-selected");
+      const b = document.createElement("button"); b.textContent = d;
+      b.setAttribute("aria-label","Open day " + d);
+      b.onclick = () => { view.day = d; renderDay(); renderGrid(); };
+      th.append(b); hr.append(th);
+    }
+    const hp = document.createElement("th"); hp.textContent = "%"; hr.append(hp);
+
+    const tb = t.createTBody();
+    const addRows = (title, items) => {
+      if(!items.length) return;
+      if(title){
+        const sr = tb.insertRow(); sr.className = "section";
+        const th = document.createElement("th"); th.colSpan = 1; th.textContent = title; sr.append(th);
+        const filler = document.createElement("td"); filler.colSpan = n+1; filler.style.background="var(--bg)"; sr.append(filler);
+      }
+      items.forEach(h => {
+        const r = tb.insertRow();
+        const th = document.createElement("th"); th.className="name"; th.scope="row"; th.textContent = h.name; r.append(th);
+        let done = 0;
+        for(let d=1; d<=n; d++){
+          const td = r.insertCell(); td.className = "cell";
+          if(d > e) td.classList.add("future");
+          if(d === view.day) td.classList.add("sel");
+          const t = tgt(h), v = getMark(h.id, d); if(d<=e) done += score(h,d);
+          const b = document.createElement("button");
+          const isFull = v >= t, part = v > 0 && v < t;
+          b.dataset.v = isFull ? 1 : part ? "p" : v;
+          b.textContent = isFull ? "✓" : part ? String(v) : v===-1 ? "✕" : "";
+          b.setAttribute("aria-label", h.name + ", day " + d + ": " + (isFull?"done":part?(v+" of "+t+" done"):v===-1?"missed":"not marked"));
+          b.onclick = () => {
+            const nv = v===-1 ? 0 : v >= t ? -1 : v + 1;
+            setMark(h.id, d, nv); save(); renderGrid(); renderScore();
+            if(d===view.day) renderDay();
+          };
+          td.append(b);
+        }
+        const tdp = r.insertCell(); tdp.className="rate"; tdp.textContent = e ? pct(done,e)+"%" : "–";
+      });
+    };
+    addRows(null, state.habits);
+    addRows("Non-negotiables", state.nonneg);
+
+    if(state.habits.length){
+      const tf = t.createTFoot(), fr = tf.insertRow();
+      const c0 = document.createElement("td"); c0.className="name"; c0.style.textAlign="left"; c0.style.padding="6px 12px";
+      c0.style.position="sticky"; c0.style.left="0"; c0.style.background="var(--surface)"; c0.textContent="Daily %"; fr.append(c0);
+      for(let d=1; d<=n; d++){
+        const td = fr.insertCell();
+        td.textContent = d<=e ? pct(state.habits.reduce((a,h)=>a+score(h,d),0), state.habits.length) : "";
+      }
+      fr.insertCell();
+    }
+  }
+
+  /* ---------- editor ---------- */
+  let draft = null;
+  function openEditor(){
+    draft = { habits: state.habits.map(h=>({...h})), nonneg: state.nonneg.map(h=>({...h})) };
+    $("ed-reminder").value = state.reminder || "";
+    renderEditor();
+    try{ $("editor").showModal(); }catch(e){ $("editor").setAttribute("open",""); }
+  }
+  function renderEditor(){
+    [["ed-habits","habits","Habit"],["ed-nn","nonneg","Non-negotiable"]].forEach(([id,key,label]) => {
+      const box = $(id); box.textContent = "";
+      draft[key].forEach((h,i) => {
+        const row = document.createElement("div"); row.className="row";
+        const inp = document.createElement("input"); inp.value = h.name; inp.setAttribute("aria-label", label + " " + (i+1));
+        inp.oninput = () => { h.name = inp.value; };
+        row.append(inp);
+        if(key === "habits"){
+          const tn = document.createElement("input"); tn.type = "number"; tn.min = "1"; tn.max = "6"; tn.value = tgt(h);
+          tn.className = "times"; tn.title = "Ticks per day"; tn.setAttribute("aria-label", "Ticks per day for " + (h.name||label));
+          tn.oninput = () => { h.target = Math.max(1, Math.min(6, parseInt(tn.value,10) || 1)); };
+          row.append(tn);
+        }
+        const del = document.createElement("button"); del.textContent="✕"; del.setAttribute("aria-label","Remove " + (h.name||label));
+        del.onclick = () => { draft[key].splice(i,1); renderEditor(); };
+        row.append(del); box.append(row);
+      });
+    });
+    $("add-nn").hidden = draft.nonneg.length >= 5;
+  }
+  function addItem(key){
+    draft[key].push({ id: (key==="habits"?"h":"n") + (state.nextId++), name:"" });
+    renderEditor();
+    const box = $(key==="habits"?"ed-habits":"ed-nn"); const last = box.querySelector(".row:last-child input"); if(last) last.focus();
+  }
+  $("add-habit").onclick = () => addItem("habits");
+  $("add-nn").onclick = () => addItem("nonneg");
+  $("ed-cancel").onclick = () => $("editor").close();
+  $("ed-save").onclick = () => {
+    state.habits = draft.habits.map(h=>({id:h.id,name:h.name.trim(),target:tgt(h)})).filter(h=>h.name);
+    state.nonneg = draft.nonneg.map(h=>({id:h.id,name:h.name.trim()})).filter(h=>h.name).slice(0,5);
+    state.reminder = $("ed-reminder").value.trim();
+    $("editor").close(); save(); render();
+  };
+  $("edit-btn").onclick = openEditor;
+
+  /* ---------- month nav ---------- */
+  function shift(delta){
+    let m = view.m + delta, y = view.y;
+    if(m<0){m=11;y--} if(m>11){m=0;y++}
+    view.y=y; view.m=m;
+    view.day = ym(y,m)===todayYM ? now.getDate() : 1;
+    render();
+  }
+  $("prev").onclick = () => shift(-1);
+  $("next").onclick = () => shift(1);
+
+  /* ---------- printable sheet ---------- */
+  function esc(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function sheet(filled){
+    const n = daysIn(view.y, view.m), e = elapsed();
+    const habits = state.habits.slice(), nn = state.nonneg.slice();
+    const rows = Math.max(10, habits.length);
+    const pad = (arr,len) => arr.concat(Array(Math.max(0,len-arr.length)).fill(null));
+    const habitList = pad(habits,10).map(h=>`<li>${h? "<i></i>".repeat(tgt(h)) : "<i></i>"}<span>${h?esc(h.name):""}</span></li>`).join("");
+    const nnList = pad(nn,5).map(h=>`<li><i></i><span>${h?esc(h.name):""}</span></li>`).join("");
+    let head = "<th class='hn'>Habits</th>";
+    for(let d=1; d<=n; d++) head += `<th>${d}</th>`;
+    let body = "";
+    pad(habits, rows).forEach(h => {
+      body += `<tr><td class='hn'>${h?esc(h.name)+(tgt(h)>1?" ×"+tgt(h):""):""}</td>`;
+      for(let d=1; d<=n; d++){
+        let c = "";
+        if(filled && h){ const v = getMark(h.id,d), t = tgt(h); c = v>=t?"✓":v>0?(v+"/"+t):v===-1?"✕":""; }
+        else if(h && tgt(h) > 1){ c = "<span class='pips'>" + "▫".repeat(tgt(h)) + "</span>"; }
+        body += `<td>${c}</td>`;
+      }
+      body += "</tr>";
+    });
+    let done=0; habits.forEach(h=>{for(let d=1;d<=e;d++) done += score(h,d);});
+    const overall = filled ? pct(done, e*habits.length) : "";
+    const dd = (filled && monthData().days[view.day]) || {will:[],notes:[]};
+    const ln = (arr) => [0,1,2].map(i=>`<div class='ln'>${arr && arr[i]? "– "+esc(arr[i]) : ""}</div>`).join("");
+    const month = MONTHS[view.m] + " " + view.y;
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>My discipline system – ${esc(month)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+@page{size:A4 portrait;margin:12mm}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Manrope",Arial,sans-serif;color:#111;background:#fff;font-size:11px}
+.sheet{max-width:186mm;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:6px;margin-bottom:14px}
+h1{font-size:26px;font-weight:800;margin:0;letter-spacing:-.02em}
+.date{font-weight:700;font-size:12px}
+.date b{display:inline-block;min-width:110px;border-bottom:1px solid #111;text-align:center;font-weight:600}
+.cols{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}
+h2{font-size:12px;font-weight:800;margin:0 0 6px;text-decoration:underline;text-underline-offset:3px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:8px;min-height:20px;border-bottom:1px solid #bbb;font-weight:600}
+li i{width:11px;height:11px;border:1.5px solid #111;flex:none;margin-right:-4px}
+li span{margin-left:4px}
+.pips{font-size:8px;letter-spacing:-1px;color:#777}
+.box{border:2px solid #111;padding:8px 10px}
+.rem{margin-top:14px}
+.rem p{font-weight:800;font-size:13px;margin:0;min-height:36px;border-bottom:1px solid #bbb}
+.tt{text-align:center;font-size:15px;font-weight:800;margin:18px 0 6px;text-decoration:underline;text-underline-offset:4px}
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+th,td{border:1px solid #999;height:18px;text-align:center;font-size:8.5px;padding:0}
+th{font-weight:700}
+.hn{width:${n>30?"38mm":"40mm"};text-align:left;padding:0 4px;font-size:9px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bot{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px}
+.ln{border-bottom:1px solid #bbb;min-height:20px;font-weight:600;padding-top:4px}
+.prog{margin-top:16px;display:flex;align-items:center;gap:12px;font-weight:800;font-size:12px}
+.prog span{border:2px solid #111;min-width:70px;padding:6px 10px;text-align:right;font-size:16px}
+.no-print{margin:10px 0;text-align:center}
+@media print{.no-print{display:none}}
+</style></head><body><div class="sheet">
+<div class="no-print"><button onclick="window.print()">Print</button></div>
+<div class="top"><h1>My discipline system</h1><div class="date">Month <b>${esc(month)}</b></div></div>
+<div class="cols">
+ <div><h2>Daily habits</h2><ul>${habitList}</ul></div>
+ <div><div class="box"><h2>Non-negotiables</h2><ul>${nnList}</ul></div>
+ <div class="rem"><h2>Reminder</h2><p>${esc(state.reminder||"")}</p></div></div>
+</div>
+<div class="tt">Habit tracker</div>
+<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+<div class="bot"><div><h2>Today I will</h2>${ln(dd.will)}</div><div><h2>Notes / reflections</h2>${ln(dd.notes)}</div></div>
+<div class="prog">Overall progress <span>${overall}%</span></div>
+</div></body></html>`;
+  }
+
+  function printSheet(filled){
+    const html = sheet(filled);
+    const w = window.open("", "_blank");
+    if(w){ w.document.open(); w.document.write(html); w.document.close(); return; }
+    // Pop-up blocked: print through a hidden frame instead
+    const f = document.createElement("iframe");
+    f.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
+    document.body.append(f); f.srcdoc = html;
+    f.onload = () => { setTimeout(() => { try{ f.contentWindow.print(); }catch(e){} }, 400); setTimeout(()=>f.remove(), 60000); };
+  }
+  $("print-filled").onclick = () => printSheet(true);
+  $("print-blank").onclick = () => printSheet(false);
+
+  init();
+  if("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(()=>{}));
+})();
+</script>
+</body>
+</html>
